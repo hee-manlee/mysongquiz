@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>과학 퀴즈 게임</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app-container">
+
+  <!-- ===== 선생님 모드 ===== -->
+  <div id="teacher-app" class="app-mode hidden">
+
+    <!-- 선생님 로그인 -->
+    <div id="teacher-login" class="screen">
+      <div class="card center-card">
+        <div class="logo">🔬</div>
+        <h1>선생님 로그인</h1>
+        <div class="form-group">
+          <input type="password" id="teacher-pw" placeholder="관리자 비밀번호 입력"
+                 onkeydown="if(event.key==='Enter')teacherLogin()">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="teacherLogin()">입장</button>
+        <p id="login-error" class="error-msg hidden">비밀번호가 올바르지 않습니다.</p>
+      </div>
+    </div>
+
+    <!-- 문제 설정 -->
+    <div id="teacher-setup" class="screen hidden">
+      <div class="setup-container">
+        <div class="setup-header">
+          <h1>📝 문제 설정</h1>
+          <p class="subtitle">문제와 정답을 입력하세요</p>
+        </div>
+        <div class="setup-card">
+          <div id="questions-form"></div>
+          <button class="btn btn-secondary" onclick="addQuestion()">+ 문제 추가</button>
+          <div class="setup-actions">
+            <button class="btn btn-primary btn-large" onclick="saveAndStart()">✅ 저장하고 퀴즈 시작</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 퀴즈 진행 컨트롤 -->
+    <div id="teacher-control" class="screen hidden">
+      <div class="control-layout">
+        <div class="control-main">
+          <div class="control-header">
+            <div class="q-progress">
+              문제 <span id="t-q-num" class="highlight">1</span> / <span id="t-q-total">10</span>
+            </div>
+            <div class="student-count">
+              👥 <span id="t-student-count">0</span>명 접속
+            </div>
+          </div>
+
+          <div class="question-display">
+            <div class="question-text" id="t-question-text">문제를 공개하면 학생들이 볼 수 있습니다.</div>
+            <div class="answer-preview">
+              정답 (선생님만 보임): <strong id="t-answer-text">-</strong>
+            </div>
+          </div>
+
+          <div class="control-buttons">
+            <button id="btn-post-question" class="btn btn-post" onclick="postQuestion()">📢 문제 공개</button>
+            <button id="btn-reveal" class="btn btn-reveal hidden" onclick="revealAnswer()">🔍 정답 공개</button>
+            <button id="btn-next" class="btn btn-next hidden" onclick="nextQuestion()">➡️ 다음 문제</button>
+            <button id="btn-finish" class="btn btn-finish hidden" onclick="finishQuiz()">🏁 퀴즈 종료</button>
+          </div>
+
+          <div class="answers-panel">
+            <h3>답변 현황</h3>
+            <div id="t-answers-container" class="answers-grid"></div>
+          </div>
+        </div>
+
+        <div class="control-sidebar">
+          <div class="sidebar-card">
+            <h3>🏆 현재 순위</h3>
+            <div id="score-list" class="score-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 퀴즈 종료 (선생님) -->
+    <div id="teacher-finished" class="screen hidden">
+      <div class="card center-card">
+        <div class="logo">🏆</div>
+        <h1>퀴즈 종료!</h1>
+        <div id="final-scores" class="final-scores"></div>
+        <button class="btn btn-primary btn-full" style="margin-top:24px" onclick="resetQuiz()">🔄 새 퀴즈 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 학생 모드 ===== -->
+  <div id="student-app" class="app-mode hidden">
+
+    <!-- 학생 이름 입력 -->
+    <div id="student-login" class="screen">
+      <div class="card center-card">
+        <div class="logo">🔬</div>
+        <h1>과학 퀴즈</h1>
+        <p class="subtitle">이름을 입력하고 입장하세요</p>
+        <div class="form-group">
+          <input type="text" id="student-name" placeholder="이름 입력 (최대 10자)" maxlength="10"
+                 onkeydown="if(event.key==='Enter')studentJoin()">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="studentJoin()">입장하기</button>
+        <p id="join-error" class="error-msg hidden"></p>
+      </div>
+    </div>
+
+    <!-- 시작 대기 -->
+    <div id="student-waiting" class="screen hidden">
+      <div class="card center-card">
+        <div class="logo">⏳</div>
+        <h2>안녕하세요, <span id="s-name-display" class="highlight"></span>님!</h2>
+        <p class="subtitle">선생님이 퀴즈를 시작할 때까지 기다려주세요</p>
+        <div class="pulse-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="joined-students">
+          <h3>입장한 친구들 (<span id="s-joined-count">0</span>명)</h3>
+          <div id="s-joined-list" class="student-chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 문제 화면 -->
+    <div id="student-question" class="screen hidden">
+      <div class="student-q-layout">
+        <div class="student-q-header">
+          <span class="q-badge">문제 <span id="s-q-num">1</span></span>
+          <span class="score-badge">내 점수: <span id="s-my-score">0</span>점</span>
+        </div>
+
+        <div class="question-box">
+          <div id="s-question-text" class="s-question-text"></div>
+        </div>
+
+        <div id="s-answer-section" class="answer-section">
+          <div class="answer-input-group">
+            <input type="text" id="s-answer-input" placeholder="답을 입력하세요" maxlength="50"
+                   onkeydown="if(event.key==='Enter')submitAnswer()">
+            <button id="s-submit-btn" class="btn btn-submit" onclick="submitAnswer()">제출</button>
+          </div>
+        </div>
+
+        <div id="s-submitted-msg" class="submitted-msg hidden">
+          <div class="submitted-badge">✅ 제출 완료!</div>
+          <p>내 답: <strong id="s-my-answer-display"></strong></p>
+          <p class="waiting-reveal">선생님이 정답을 공개할 때까지 기다리세요...</p>
+        </div>
+
+        <div class="live-answers">
+          <h3>답변 현황</h3>
+          <div id="s-answers-display" class="answers-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="student-result" class="screen hidden">
+      <div class="result-layout">
+        <div id="s-result-badge" class="result-badge-container"></div>
+
+        <div class="question-box">
+          <div id="s-result-question" class="s-question-text small"></div>
+          <div class="correct-answer-reveal">
+            정답: <strong id="s-correct-answer" class="correct-text"></strong>
+          </div>
+        </div>
+
+        <div class="result-sections">
+          <div class="result-section">
+            <h3>🎉 정답자 목록</h3>
+            <div id="s-correct-students" class="correct-students"></div>
+          </div>
+          <div class="result-section">
+            <h3>🏆 현재 순위</h3>
+            <div id="s-score-list" class="score-list compact"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 최종 결과 (학생) -->
+    <div id="student-finished" class="screen hidden">
+      <div class="card center-card">
+        <div class="logo">🎊</div>
+        <h1>퀴즈 종료!</h1>
+        <div id="s-final-scores" class="final-scores"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
